@@ -89,11 +89,78 @@ LIMIT 4;
 
 --------------------------------------------------------------------------------------------------------------
 
-Atividade 11
+Atividade 11 - teste_commit
 
+DROP PROCEDURE IF EXISTS registra_pedido;
+DELIMITER //
 CREATE PROCEDURE registra_pedido()
 BEGIN
     DECLARE erro_sql TINYINT DEFAULT FALSE;
     DECLARE novo_pedido INT DEFAULT 0;
 
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET erro_sql = TRUE;
+
+    START TRANSACTION;
+    INSERT INTO Pedidos (cliente_id, data, hora, valor)
+    VALUES ((SELECT cliente_id FROM Clientes WHERE cliente_id = 1), CURDATE(), CURTIME(), 0);
+    
+    SET novo_pedido = LAST_INSERT_ID();
+
+    INSERT INTO Itens_Pedido (pedido_id, pizza_id, quantidade, valor)
+    VALUES 
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 1), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 1)),
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 2), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 2)),
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 3), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 3));
+
+        IF erro_sql THEN
+            ROLLBACK;
+        ELSE
+            COMMIT;
+        END IF;
 END //
+
+DELIMITER ;
+
+CALL registra_pedido();
+
+SELECT * FROM Pedidos;
+SELECT * FROM Itens_Pedido;
+
+teste_rollback
+
+DROP PROCEDURE IF EXISTS teste_rollback;
+DELIMITER //
+CREATE PROCEDURE teste_rollback()
+BEGIN
+    DECLARE erro_sql TINYINT DEFAULT FALSE;
+    DECLARE novo_pedido INT DEFAULT 0;
+
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET erro_sql = TRUE;
+
+    START TRANSACTION;
+    INSERT INTO Pedidos (cliente_id, data, hora, valor)
+    VALUES ((SELECT cliente_id FROM Clientes WHERE cliente_id = 1), CURDATE(), CURTIME(), 0);
+    
+    SET novo_pedido = LAST_INSERT_ID();
+
+    INSERT INTO Itens_Pedido (pedido_id, pizza_id, quantidade, valor)
+    VALUES 
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 1), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 1)),
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 2), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 2)),
+        (novo_pedido, (SELECT pizza_id FROM Pizzas WHERE pizza_id = 999999999), 1, (SELECT valor FROM Pizzas WHERE pizza_id = 3));
+
+        IF erro_sql THEN
+            ROLLBACK; 
+            SELECT 'Erro na transação.' AS Mensagem;
+        ELSE
+            COMMIT; 
+            SELECT 'Transação realizada com sucesso.' AS Mensagem;
+        END IF;
+END //
+
+DELIMITER ;
+
+CALL teste_rollback();
+
+SELECT * FROM Pedidos;
+SELECT * FROM Itens_Pedido;
