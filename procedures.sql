@@ -86,3 +86,14 @@ LIMIT 4;
 SELECT * FROM pedidos
 ORDER BY pedido_id DESC
 LIMIT 4;
+
+--------------------------------------------------------------------------------------------------------------
+
+Atividade 11
+
+CREATE PROCEDURE registra_pedido()
+BEGIN
+    DECLARE erro_sql TINYINT DEFAULT FALSE;
+    DECLARE novo_pedido INT DEFAULT 0;
+
+END //
